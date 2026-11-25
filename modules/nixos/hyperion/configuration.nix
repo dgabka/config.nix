@@ -6,6 +6,7 @@
     ./sops.nix
     ./k3s.nix
     ./backup.nix
+    ./jellyfin-audio-compat.nix
   ];
 
   boot.loader.systemd-boot.enable = true;
