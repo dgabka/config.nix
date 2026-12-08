@@ -18,6 +18,15 @@
       ];
       shellHook = nodeGlobalHook;
     };
+  javaShell = name: jdk:
+    pkgs.mkShell {
+      inherit name;
+      packages = [
+        jdk
+        (pkgs.maven.override {jdk_headless = jdk;})
+      ];
+      JAVA_HOME = "${jdk}";
+    };
 in {
   default = pkgs.mkShell {
     name = "dev-sh";
@@ -48,6 +57,12 @@ in {
   node22 = nodeShell "node22-sh" pkgs.nodejs_22;
   node24 = nodeShell "node24-sh" pkgs.nodejs_24;
   node26 = nodeShell "node26-sh" pkgs.nodejs_26;
+
+  java8 = javaShell "java8-sh" pkgs.jdk8;
+  java11 = javaShell "java11-sh" pkgs.jdk11;
+  java17 = javaShell "java17-sh" pkgs.jdk17;
+  java21 = javaShell "java21-sh" pkgs.jdk21;
+  java25 = javaShell "java25-sh" pkgs.jdk25;
 
   python = pkgs.mkShell {
     name = "python-sh";

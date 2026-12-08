@@ -55,6 +55,11 @@
       node22 = "nix develop \"github:dgabka/config.nix#node22\" -c $SHELL";
       node24 = "nix develop \"github:dgabka/config.nix#node24\" -c $SHELL";
       node26 = "nix develop \"github:dgabka/config.nix#node26\" -c $SHELL";
+      java8 = "nix develop \"github:dgabka/config.nix#java8\" -c $SHELL";
+      java11 = "nix develop \"github:dgabka/config.nix#java11\" -c $SHELL";
+      java17 = "nix develop \"github:dgabka/config.nix#java17\" -c $SHELL";
+      java21 = "nix develop \"github:dgabka/config.nix#java21\" -c $SHELL";
+      java25 = "nix develop \"github:dgabka/config.nix#java25\" -c $SHELL";
     };
     initContent = lib.mkAfter ''
       ${builtins.readFile ../../../assets/zsh/content.zsh}
