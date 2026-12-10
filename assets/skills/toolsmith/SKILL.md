@@ -20,7 +20,7 @@ description: "Diagnose and change developer tooling and declarative configuratio
 
 Finish with the smallest fix and **Activation needed: yes/no**. If yes, give the user the exact command with an explicit output, running from the correct checkout. Distinguish a system switch from a tool reload or new session.
 
-Do not run `darwin-rebuild switch`, `nixos-rebuild switch`, `home-manager switch`, `nix flake update` for shared inputs, service restarts or deploys without explicit approval. Eval, build and build dry runs are fine; don't treat a dry-run flag as permission to run an activation command.
+Do not run `darwin-rebuild switch`, `nixos-rebuild switch`, `home-manager switch`, `nix flake update` for shared inputs, service restarts or deploys without explicit approval. Eval, build and build dry runs are fine; don't treat a dry-run flag as permission to run an activation command. In `pi-toolsmith` the roles extension asks the user before these run. Agent shell commands have no terminal, so `sudo` can only authenticate with Touch ID; if it asks for a password, give the user the exact command to run in their terminal.
 
 - [Topology and ownership](references/topology.md)
 - [Declared, built and active checks](references/recipes.md)

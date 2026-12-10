@@ -21,6 +21,8 @@
   users.users.dgabka.shell = pkgs.zsh;
 
   security.pam.services.sudo_local.touchIdAuth = true;
+  # Lets Touch ID sudo work inside tmux, including agents' shell commands that have no terminal for a password.
+  security.pam.services.sudo_local.reattach = true;
   system.defaults.NSGlobalDomain.InitialKeyRepeat = 14;
   system.defaults.NSGlobalDomain.KeyRepeat = 1;
   system.defaults.NSGlobalDomain.AppleShowAllExtensions = true;
