@@ -10,7 +10,7 @@ Obsidian CLI is installed and registered by Obsidian itself (Settings → Genera
 - Use `$OBSIDIAN_VAULT` as the vault directory: `cd "$OBSIDIAN_VAULT"` before running commands.
 - Otherwise select the vault explicitly as the first parameter: `obsidian vault="<vault name>" <command>`.
 - Prefer `path=<path-from-vault-root>` over `file=<name>` when duplicate note names are possible.
-- Read a note before modifying it. Follow `$OBSIDIAN_VAULT/AGENTS.md` when it exists.
+- Read a note before modifying it. Follow `$OBSIDIAN_VAULT/AGENTS.md` when it exists, and load `note-taker` before writing note content.
 
 ## Common commands
 

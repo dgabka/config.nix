@@ -37,7 +37,7 @@ Each specialist is an agent that loads a shared skill and adds rules the skill a
 | `pi-appsec` | `appsec-engineer` | `appsec` | Security findings and vulnerability remediation |
 | `pi-toolsmith` | `toolsmith` | `toolsmith` | Nix, Pi, shell, and CLI configuration |
 
-Run a launcher from the project directory, or ask ordinary Pi to spawn the agent by name. Impeccable stays out of the shared skill list: only `pi-frontend` registers it, and the `frontend` skill reads it by path. Impeccable's launcher may download its version-pinned engine on first use.
+Run a launcher from the project directory, or ask ordinary Pi to spawn the agent by name. The `editor` agent has no launcher: `note-taker` and `docs-writer` spawn it to cold-read a draft and return cuts, on `reviewModel` when that is set. Impeccable stays out of the shared skill list: only `pi-frontend` registers it, and the `frontend` skill reads it by path. Impeccable's launcher may download its version-pinned engine on first use.
 
 The `roles` extension (`assets/pi/extensions/roles`, linked into `~/.pi/agent/extensions/`) applies each agent's rules. It acts when a launcher sets `PI_ROLE` or a subagent is spawned by agent name, and does nothing otherwise:
 

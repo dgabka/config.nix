@@ -10,6 +10,7 @@
   reviewerAgent = piAssets + "/agents/clean-reviewer.md";
   appsecAgent = piAssets + "/agents/appsec-engineer.md";
   toolsmithAgent = piAssets + "/agents/toolsmith.md";
+  editorAgent = piAssets + "/agents/editor.md";
   # mcp-nixos doesn't evaluate everywhere (on x86_64-darwin it pulls a broken arrow-cpp); drop the server there.
   mcpNixos = pkgs.stdenv.hostPlatform.isDarwin && (builtins.tryEval pkgs.mcp-nixos.drvPath).success;
   mcpConfig = builtins.fromJSON (builtins.readFile (piAssets + "/mcp.json"));
@@ -47,7 +48,7 @@ in {
     type = lib.types.nullOr lib.types.str;
     default = null;
     example = "github-copilot/claude-opus-5.5";
-    description = "Model for pi-review and clean-reviewer subagents; use a different model family from the one that writes the code.";
+    description = "Model for pi-review and the clean-reviewer and editor subagents; use a different model family from the one that writes the code or text.";
   };
 
   config = lib.mkIf config.configNix.pi.enable {
@@ -80,6 +81,7 @@ in {
       ".pi/agent/agents/clean-reviewer.md".source = reviewerAgent;
       ".pi/agent/agents/appsec-engineer.md".source = appsecAgent;
       ".pi/agent/agents/toolsmith.md".source = toolsmithAgent;
+      ".pi/agent/agents/editor.md".source = editorAgent;
       ".pi/agent/role-skills/impeccable".source = impeccable;
       ".pi/agent/extensions/roles".source = piAssets + "/extensions/roles";
       # Figma sign-in and chrome-devtools need a desktop; servers keep their own file.
@@ -93,7 +95,10 @@ in {
         hash = "sha256-fHXieBJvPl4asUKMfi1cYAhLNDBKuawtV5D+iF68kbk=";
       };
       ".pi/agent/subagent-models.json" = lib.mkIf (config.configNix.pi.reviewModel != null) {
-        text = builtins.toJSON {clean-reviewer = config.configNix.pi.reviewModel;};
+        text = builtins.toJSON {
+          clean-reviewer = config.configNix.pi.reviewModel;
+          editor = config.configNix.pi.reviewModel;
+        };
       };
       ".pi/agent/prompts/grill-me.md".source = piAssets + "/prompts/grill-me.md";
       ".pi/agent/skills/grilling/SKILL.md".source = pkgs.fetchurl {
@@ -120,16 +125,11 @@ in {
       - Do not apply system configuration, deploy, or restart services without explicit approval. Never commit or expose secrets.
       - Treat the current ask as the scope, not the eventual goal. If asked to inspect, plan, or review, return that deliverable without making changes. For implementation, check facts and proceed on reversible choices; ask only when the answer changes the deliverable, authority, or a costly decision.
       - When static checks cannot prove the requested behavior, run the smallest check that can. If you cannot, say what remains unverified.
-
-      ## Durable notes
-
-      - Write notes for me, not about me. Document current state and useful knowledge, not the agent's work or our conversation.
-      - Keep what helps me understand or use the subject: what it is, where it is configured, how to use it, and essential rationale.
-      - Do not add request summaries, "the user/learner requested", pending-work sections, approval status, implementation steps, commit hashes, check results, or "nothing changed" disclaimers. Keep work status in chat; use plans or logs only when requested.
-      - Update facts in place rather than appending a change history. Never describe an unverified configuration as deployed.
-      - Omit generic warnings and defensive caveats. Include only concrete limitations that affect use, stated briefly and once.
-      - State findings directly: "No Ollama references in repositories A and B", not a narrative of searches and their methodological limits.
       ${config.configNix.pi.extraAgentGuidance}
+      ## Notes and documents
+
+      - Write notes and docs for their reader, not from the session: don't transcribe the conversation, your process, or check results. Keep work status in chat; use plans or logs only when requested.
+      - Before writing to `$OBSIDIAN_VAULT`, load `note-taker`. Before writing documentation other people read (README, `docs/`, Confluence, proposals), load `docs-writer`.
     '';
 
     home.file.".pi/agent/keybindings.json".text = builtins.toJSON {

@@ -30,6 +30,7 @@ Use `scripts/gl-pipeline` relative to this skill directory. It requires `glab` a
 
 - Pipeline status `manual` means blocked on a person. A manual job with `allow_failure=true` can remain unrun under a green pipeline: green doesn't mean that check passed.
 - A trigger without a waiting strategy (such as `strategy: depend` or `strategy: mirror`) passes as soon as the downstream pipeline is created. The parent can be green while its child is running or failed.
+- When jobs fail in ways the configuration can't explain (runner errors, missing artifacts, timeouts across unrelated projects), check the open incidents in `gitlab-com/gl-infra/production` before changing configuration; status.gitlab.com lags behind them.
 - A green security-scan job may only have submitted a scan. Use the `appsec` skill to verify findings. Zero published test results similarly doesn't prove that no tests ran.
 
 ## Authorization
