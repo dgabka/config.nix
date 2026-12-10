@@ -11,6 +11,10 @@ For interface design, resolve `~/.pi/agent/role-skills/impeccable/SKILL.md` agai
 
 Reuse existing primitives and keep state local until another caller needs it. Start with native semantics; account for keyboard operation, visible focus, and relevant loading, empty and error states.
 
+## From a Figma link
+
+Use [Figma to browser](references/figma.md) to read the frame, map its tokens to the repo, and compare the implemented view at the frame's dimensions.
+
 ## Verify the rendered flow
 
 1. Run the app locally: use its dev server for iteration or a built preview to check packaged paths and assets. For a regression, run the pre-change build too, with the same data and settings.

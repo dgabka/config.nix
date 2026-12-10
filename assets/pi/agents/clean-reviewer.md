@@ -3,6 +3,7 @@ name: clean-reviewer
 description: Reviews a diff, MR, or module for correctness and maintainability and proposes concrete splits, merges, or deletions. Reports findings without editing.
 tools: read,bash,grep,find,ls
 skills: clean-cr
+thinking: high
 system-prompt: append
 spawning: false
 ---

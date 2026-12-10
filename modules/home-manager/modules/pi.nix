@@ -10,6 +10,9 @@
   reviewerAgent = piAssets + "/agents/clean-reviewer.md";
   appsecAgent = piAssets + "/agents/appsec-engineer.md";
   toolsmithAgent = piAssets + "/agents/toolsmith.md";
+  # mcp-nixos doesn't evaluate everywhere (on x86_64-darwin it pulls a broken arrow-cpp); drop the server there.
+  mcpNixos = pkgs.stdenv.hostPlatform.isDarwin && (builtins.tryEval pkgs.mcp-nixos.drvPath).success;
+  mcpConfig = builtins.fromJSON (builtins.readFile (piAssets + "/mcp.json"));
   impeccableSrc = pkgs.fetchFromGitHub {
     owner = "pbakaus";
     repo = "impeccable";
@@ -40,23 +43,34 @@ in {
     description = "Additional global Pi agent guidance.";
   };
 
+  options.configNix.pi.reviewModel = lib.mkOption {
+    type = lib.types.nullOr lib.types.str;
+    default = null;
+    example = "github-copilot/claude-opus-5.5";
+    description = "Model for pi-review and clean-reviewer subagents; use a different model family from the one that writes the code.";
+  };
+
   config = lib.mkIf config.configNix.pi.enable {
     home.packages =
       [
         (pkgs.writeShellScriptBin "pi-frontend" ''
-          export IMPECCABLE_NO_TELEMETRY=1 IMPECCABLE_OFFLINE=1
+          export PI_ROLE=frontend-engineer IMPECCABLE_NO_TELEMETRY=1 IMPECCABLE_OFFLINE=1
           exec pi --append-system-prompt ${frontendAgent} --skill ${impeccable} "$@"
         '')
         (pkgs.writeShellScriptBin "pi-review" ''
-          exec pi --append-system-prompt ${reviewerAgent} --tools read,bash,grep,find,ls --no-mcp "$@"
+          export PI_ROLE=clean-reviewer
+          exec pi --append-system-prompt ${reviewerAgent} ${lib.optionalString (config.configNix.pi.reviewModel != null) "--model ${config.configNix.pi.reviewModel} "}--thinking high --tools read,bash,grep,find,ls --no-mcp "$@"
         '')
         (pkgs.writeShellScriptBin "pi-appsec" ''
+          export PI_ROLE=appsec-engineer
           exec pi --append-system-prompt ${appsecAgent} --thinking high "$@"
         '')
         (pkgs.writeShellScriptBin "pi-toolsmith" ''
+          export PI_ROLE=toolsmith
           exec pi --append-system-prompt ${toolsmithAgent} "$@"
         '')
       ]
+      ++ lib.optionals mcpNixos [pkgs.mcp-nixos]
       ++ lib.optionals (pkgs.stdenv.hostPlatform.system != "x86_64-darwin") [
         llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.pi
       ];
@@ -67,6 +81,20 @@ in {
       ".pi/agent/agents/appsec-engineer.md".source = appsecAgent;
       ".pi/agent/agents/toolsmith.md".source = toolsmithAgent;
       ".pi/agent/role-skills/impeccable".source = impeccable;
+      ".pi/agent/extensions/roles".source = piAssets + "/extensions/roles";
+      # Figma sign-in and chrome-devtools need a desktop; servers keep their own file.
+      ".pi/agent/mcp.json" = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+        text =
+          builtins.toJSON (mcpConfig
+            // lib.optionalAttrs (!mcpNixos) {mcpServers = builtins.removeAttrs mcpConfig.mcpServers ["nixos"];});
+      };
+      ".pi/agent/role-skills/figma-design-to-code/SKILL.md".source = pkgs.fetchurl {
+        url = "https://raw.githubusercontent.com/figma/mcp-server-guide/ab3170b44cc3a5b1c7a721bc3166537c48ca89e1/skills/figma-design-to-code/SKILL.md";
+        hash = "sha256-fHXieBJvPl4asUKMfi1cYAhLNDBKuawtV5D+iF68kbk=";
+      };
+      ".pi/agent/subagent-models.json" = lib.mkIf (config.configNix.pi.reviewModel != null) {
+        text = builtins.toJSON {clean-reviewer = config.configNix.pi.reviewModel;};
+      };
       ".pi/agent/prompts/grill-me.md".source = piAssets + "/prompts/grill-me.md";
       ".pi/agent/skills/grilling/SKILL.md".source = pkgs.fetchurl {
         url = "https://raw.githubusercontent.com/mattpocock/skills/1fffdf0c54d934d4cde43044cdf7477ec5284dfd/skills/productivity/grilling/SKILL.md";

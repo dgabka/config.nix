@@ -1,11 +1,13 @@
 ---
 name: clean-cr
-description: Reviews diffs, merge requests, and modules for correctness and maintainability. Use to identify regressions or propose evidence-backed splits, merges, and deletions.
+description: "Reviews diffs, merge requests, and modules for correctness and maintainability. Use to identify regressions or propose evidence-backed splits, merges, and deletions."
 ---
 
 # Clean code review
 
 Findings only: do not make changes or post review comments.
+
+For a GitLab MR URL or `!iid` with a project, start with [MR mode](references/mr-mode.md).
 
 1. **Scope.** Identify the base and head for a diff; trace the changed behavior through its callers, dependencies, and tests at that revision. When comparing with review history, verify that each comment's code still exists; an anchor alone doesn't establish that. For a module review, find a real change, bug, or test that is harder than it needs to be.
 2. **Intended behavior.** Use the task, public contract, tests, and existing behavior. If they disagree, identify the conflict and state what you cannot verify rather than assuming intent.

@@ -5,6 +5,11 @@ fmt:
 check:
   nix flake check
 
+# Self-tests for the Pi roles extension and the gitlab-ci skill script.
+test:
+  node --test assets/pi/extensions/roles/policy.test.ts
+  /bin/bash assets/skills/gitlab-ci/scripts/test-gl-pipeline
+
 validate:
   nix eval .#darwinConfigurations.personal.system
   nix eval .#darwinConfigurations.workBase.system

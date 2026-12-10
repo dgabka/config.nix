@@ -23,6 +23,7 @@ This repository is a Nix flake for macOS and NixOS environments.
 - `just fmt` — format all Nix and YAML files.
 - `just validate` — evaluate key Darwin, NixOS, and dev shell outputs.
 - `just check` — run `nix flake check`.
+- `just test` — run the Pi roles extension and `gl-pipeline` self-tests.
 - `just switch` — apply the current machine configuration (`darwin-rebuild` on macOS, `nixos-rebuild` on Linux).
 - `just update` — update all flake inputs.
 - `just update <input>` — update a single flake input.
@@ -54,7 +55,7 @@ Available shells currently include:
 - If a build or check fails with a derivation path, inspect it with `nix log <drv>`.
 - For formatting-related changes, run `just fmt`.
 - For dev shell changes, verify the relevant shell still evaluates with `nix develop .#<shell>`.
-- For agent or skill changes, verify that shared skills still map into `~/.agents/skills/` and repo-local skills remain in `.agents/skills/`.
+- For agent or skill changes, verify that shared skills still map into `~/.agents/skills/` and repo-local skills remain in `.agents/skills/`; run `just test` after changing the roles extension or `gl-pipeline`.
 
 ## Commit & Pull Request Guidelines
 - Keep commit messages short, lowercase, and action-oriented.

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://pi.dev/schemas/mcp.schema.json",
+  "mcpServers": {
+    "figma": {
+      "url": "https://mcp.figma.com/mcp",
+      "oauth": { "clientName": "Claude Code" },
+      "description": "Read Figma designs from frame links: metadata, screenshots, design context, variables, and Code Connect mappings.",
+      "exposure": "hidden",
+      "toolExposure": {
+        "get_design_context": "codemode",
+        "get_metadata": "codemode",
+        "get_screenshot": "codemode",
+        "get_variable_defs": "codemode",
+        "get_code_connect_map": "codemode"
+      }
+    },
+    "chrome-devtools": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@latest",
+        "--isolated",
+        "--no-usage-statistics",
+        "--no-performance-crux"
+      ]
+    },
+    "nixos": {
+      "command": "mcp-nixos",
+      "description": "Look up NixOS, Home Manager, and nix-darwin options and Nix packages.",
+      "exposure": "codemode"
+    }
+  }
+}

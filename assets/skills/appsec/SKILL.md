@@ -13,8 +13,8 @@ If the `checkmarx-work` skill is available, load it for any Checkmarx task.
 - [ ] **Triage:** For each finding, record true positive, false positive, or uncertain; shipped, dev/test-only, or vendored/generated; whether the flagged code path is reached; fix availability; CWE and OWASP Top 10:2025 category. Cite file:line or a resolved dependency path. Dev-only is not the same as unreachable in CI.
 - [ ] **Choose:** Use the engine rules below. Remove dead code, dependencies, and scaffolding before introducing overrides or duplicating configuration.
 - [ ] **Implement:** For authorized remediation only, make the smallest supported change and add the relevant regression check.
-- [ ] **Verify:** For dependencies, check both the lockfile and the built or packaged artifact. Run the relevant tests and, where permitted, an audit or realtime scan. Compare equivalent branch and baseline scans by engine and similarity ID; for SCA also distinguish package versions and dependency paths. A missing result after changing scan inputs is not proof of a code fix. State what remains unverified.
-- [ ] **Report:** Use [report templates](references/report-templates.md). Draft triage changes for the user rather than submitting them.
+- [ ] **Verify:** Before pushing, run the matching [local tool](references/local-tools.md) and regression tests on the changed revision. Compare the same finding against the baseline using the same inputs, rules and database. For dependencies, check both the resolved lockfile and the shipped artifact. Confirm with the next comparable Checkmarx scan: match engine and similarity ID, and for SCA also compare package versions and dependency paths. A missing result after changing scan inputs is not proof of a fix. State what remains unverified.
+- [ ] **Report:** Use [report templates](references/report-templates.md). In interactive `pi-appsec` with the roles extension loaded, submit a drafted triage note only after the user approves the text and confirms the tool call. Autonomous runs, Firstmate and sessions without the guard stay draft-only.
 
 ## Choose the fix
 
@@ -24,10 +24,11 @@ If the `checkmarx-work` skill is available, load it for any Checkmarx task.
 - **Secrets:** Treat confirmed credentials as exposed. Have the owner rotate or invalidate them, then remove them from the tree and, if required, history. File deletion alone is not remediation. Never print secret values.
 - **Containers:** Use a patched base from the approved registry; rebuild and verify the resulting image digest and packages before rescanning it.
 
-Defensive only: no exploit development or reproduction. No source upload or `cx scan create` without explicit authorization. Do not run `cx triage update`; draft the note. Do not suppress or ignore findings without the user's decision.
+Defensive only: no exploit development or reproduction. No source upload or `cx scan create` without explicit authorization. An explicit read-only restriction also rules out triage submission. Do not suppress or ignore findings without the user's decision.
 
 ## References
 
+- [Local verification tools](references/local-tools.md)
 - [Checkmarx CLI and report JSON](references/cx-cli.md)
 - [Node package-manager triage](references/sca-node.md)
 - [Rendered Kubernetes and IaC triage](references/iac-k8s.md)
