@@ -1,34 +1,17 @@
 ---
 name: merge-request
-description: Open a GitLab merge request from the current branch with glab. Use when the user asks to create/open a merge request or MR from the current branch.
+description: Open or update a GitLab merge request with glab. Use when the user requests it or the task's delivery policy authorizes it.
 ---
 
 # Merge Request Skill
 
-Use `glab` to create GitLab merge requests from the current branch.
-
-Before creating an MR, run:
-
-```sh
-command -v glab && glab auth status && git rev-parse --abbrev-ref HEAD
-```
-
-If `glab` is missing, unauthenticated, or the current branch is `main`/`master`, stop and tell the user.
+Do not push or publish from a read-only or local-only task. Authorization to open an MR does not authorize merging it.
 
 ## Flow
 
-1. Inspect the branch and changes:
-   ```sh
-   git status --short
-   git log --oneline origin/HEAD..HEAD
-   ```
-2. Push the current branch if needed:
-   ```sh
-   git push -u origin HEAD
-   ```
-3. Draft a concise title and description from the commits/diff (see Description).
-4. Create only after the user approves the final draft.
-5. If the user says publish/create/open after edits, use the final approved draft exactly.
+1. Check the source branch, worktree status, remote, destination GitLab project, and intended target branch. Verify `glab auth status --hostname <host>` for that host. Stop if `glab` is unavailable or unauthenticated, HEAD is detached, the source is the default branch, or the destination or target cannot be established.
+2. Check for an open MR for the same source and target; reuse it rather than opening a duplicate. Inspect the commits and diff against the target, then write a concise title and description (see Description).
+3. When MR delivery is authorized, push the source branch if needed and open the MR without asking the user to approve the draft. Update that same MR if the user requests changes. Do not force-push unless explicitly authorized.
 
 ## Description
 
@@ -47,17 +30,7 @@ Write it for the reviewer: what the MR changes and, when it isn't obvious, why.
 Prefer a file for the description so quoting does not mangle markdown:
 
 ```sh
-glab mr create --source-branch "$(git branch --show-current)" --title "…" --description-file <path>
+glab mr create --repo <repo-url> --source-branch "$branch" --target-branch "$target" --title "…" --description-file <path>
 ```
 
-Common optional flags:
-
-```sh
---target-branch <branch>
---draft
---assignee @me
---label "label"
---web
-```
-
-After creating, show the MR URL from `glab` output.
+After creating or updating, report the MR URL. Use the `gitlab-ci` skill if the task requires following the pipeline or playing an authorized job.

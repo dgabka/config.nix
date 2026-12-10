@@ -4,7 +4,25 @@
   llm-agents,
   pkgs,
   ...
-}: {
+}: let
+  piAssets = ../../../assets/pi;
+  frontendAgent = piAssets + "/agents/frontend-engineer.md";
+  reviewerAgent = piAssets + "/agents/clean-reviewer.md";
+  appsecAgent = piAssets + "/agents/appsec-engineer.md";
+  toolsmithAgent = piAssets + "/agents/toolsmith.md";
+  cleanCr = piAssets + "/role-skills/clean-cr";
+  impeccableSrc = pkgs.fetchFromGitHub {
+    owner = "pbakaus";
+    repo = "impeccable";
+    rev = "06588f921cfe1dd0d4744976a8ca71edb2955237";
+    hash = "sha256-N/S5rczMKQW+Mi3Man484i+qLnWtZNUpvOXntLWvQJU=";
+  };
+  impeccable = pkgs.runCommand "pi-impeccable" {} ''
+    mkdir -p "$out"
+    cp -R ${impeccableSrc}/.pi/skills/impeccable/. "$out/"
+    cp ${impeccableSrc}/{LICENSE,NOTICE.md} "$out/"
+  '';
+in {
   options.configNix.pi.enable = lib.mkOption {
     type = lib.types.bool;
     default = true;
@@ -24,9 +42,39 @@
   };
 
   config = lib.mkIf config.configNix.pi.enable {
-    home.packages = lib.optionals (pkgs.stdenv.hostPlatform.system != "x86_64-darwin") [
-      llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.pi
-    ];
+    home.packages =
+      [
+        (pkgs.writeShellScriptBin "pi-frontend" ''
+          export IMPECCABLE_NO_TELEMETRY=1 IMPECCABLE_OFFLINE=1
+          exec pi --append-system-prompt ${frontendAgent} --skill ${impeccable} "$@"
+        '')
+        (pkgs.writeShellScriptBin "pi-review" ''
+          exec pi --append-system-prompt ${reviewerAgent} --skill ${cleanCr} --tools read,bash,grep,find,ls --no-mcp "$@"
+        '')
+        (pkgs.writeShellScriptBin "pi-appsec" ''
+          exec pi --append-system-prompt ${appsecAgent} "$@"
+        '')
+        (pkgs.writeShellScriptBin "pi-toolsmith" ''
+          exec pi --append-system-prompt ${toolsmithAgent} "$@"
+        '')
+      ]
+      ++ lib.optionals (pkgs.stdenv.hostPlatform.system != "x86_64-darwin") [
+        llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.pi
+      ];
+
+    home.file = {
+      ".pi/agent/agents/frontend-engineer.md".source = frontendAgent;
+      ".pi/agent/agents/clean-reviewer.md".source = reviewerAgent;
+      ".pi/agent/agents/appsec-engineer.md".source = appsecAgent;
+      ".pi/agent/agents/toolsmith.md".source = toolsmithAgent;
+      ".pi/agent/role-skills/impeccable".source = impeccable;
+      ".pi/agent/role-skills/clean-cr".source = cleanCr;
+      ".pi/agent/prompts/grill-me.md".source = piAssets + "/prompts/grill-me.md";
+      ".pi/agent/skills/grilling/SKILL.md".source = pkgs.fetchurl {
+        url = "https://raw.githubusercontent.com/mattpocock/skills/1fffdf0c54d934d4cde43044cdf7477ec5284dfd/skills/productivity/grilling/SKILL.md";
+        hash = "sha256-8FlvawG/FYV6LyN/EkPLcOOGY9a/RPE5Vcg/sCY8pbs=";
+      };
+    };
 
     home.activation.installPi = lib.mkIf (pkgs.stdenv.hostPlatform.system == "x86_64-darwin") (
       lib.hm.dag.entryAfter ["writeBoundary"] ''
@@ -44,6 +92,8 @@
       - Use `$OBSIDIAN_VAULT` for requested durable notes or memory; do not hard-code its path.
       - `personal` (`Dawids-MacBook-Pro`) is the primary Intel MacBook Pro workstation. `hyperion` is the NixOS homelab server and runs the Kubernetes cluster. Check `hostname` before host-specific or disruptive work.
       - Do not apply system configuration, deploy, or restart services without explicit approval. Never commit or expose secrets.
+      - Treat the current ask as the scope, not the eventual goal. If asked to inspect, plan, or review, return that deliverable without making changes. For implementation, check facts and proceed on reversible choices; ask only when the answer changes the deliverable, authority, or a costly decision.
+      - When static checks cannot prove the requested behavior, run the smallest check that can. If you cannot, say what remains unverified.
 
       ## Durable notes
 
@@ -93,7 +143,11 @@
           [
             # "npm:@sageveil/pi"
             "${config.home.homeDirectory}/repos/sageveil/dist/ports/pi"
-            "git:github.com/DietrichGebert/ponytail"
+            {
+              source = "git:github.com/DietrichGebert/ponytail";
+              extensions = [];
+              skills = ["skills/ponytail/SKILL.md"];
+            }
             "npm:@narumitw/pi-usage"
             "git:github.com/dgabka/pi-interactive-subagents"
             "npm:pi-web-access"
