@@ -1,12 +1,45 @@
 ---
 name: gitlab-ci
-description: Track the exact GitLab MR pipeline, wait for required jobs, and trigger authorized manual jobs. Use for GitLab CI follow-through after pushing an MR or when asked to watch a pipeline or play a job.
+description: Follows the GitLab pipeline for an MR's current head, waits for jobs and downstream pipelines, reads failed-job logs and test reports, and plays authorized manual jobs. Use after pushing an MR or when asked to watch, diagnose, or advance GitLab CI.
 ---
 
 # GitLab CI
 
-Use `glab` against the MR's actual project and host. Get the MR's head and pipeline with `glab mr view <iid> --repo <repo-url> --output json` or `glab ci get --repo <repo-url> --merge-request <iid> --output json`. Match the pipeline to the commit in scope before using it. For a merged-results pipeline, verify it belongs to that MR head; its SHA can differ. If the matching pipeline has not appeared, don't substitute an older or unrelated pipeline.
+Use `scripts/gl-pipeline` relative to this skill directory. It requires `glab` and `jq` and defaults to `gitlab.com`. Use the MR's actual project (numeric ID or unencoded full path). Put `--hostname HOST` before the subcommand for a different GitLab host.
 
-- **Watch:** Pin the pipeline ID and query it with `glab ci get --repo <repo-url> --pipeline-id <pipeline-id> --output json`. Use the caller's existing watcher or bounded checks around 30 seconds apart for up to 10 minutes by default. Stop early on a terminal result or when a manual action needs authorization. At the deadline, report what is still pending. If the MR head changed, report that rather than attributing the result to the newer commit.
-- **Play:** Inspect the job in that pipeline. Trigger only a still-manual job authorized by the task or standing project policy, using its job ID: `glab ci trigger <job-id> --repo <repo-url> --pipeline-id <pipeline-id>`. Recheck before retrying any ambiguous response. Don't play optional jobs just to clear the list, retry or cancel jobs as a side effect of watching, or trigger deploy, apply, restart, or unclear side effects without explicit approval.
-- **Report:** Give the pipeline URL, tested commit, and what passed, failed, was skipped, or still needs action. A green pipeline with an unrun manual check doesn't prove that check passed. Don't merge the MR.
+## Follow the current MR head
+
+1. `scripts/gl-pipeline resolve group/project 42` returns the pinned pipeline ID, project ID, SHA, status, source, and URL. Exit `5` means there is no verified match yet. Don't use an older pipeline. A merged-results pipeline tests a different SHA: verify that the temporary merge commit has the MR head as a parent.
+2. `scripts/gl-pipeline wait group/project 12345 --mr 42 --timeout 30m` watches that ID and follows downstream pipelines. Polls are 30 seconds apart by default. `--mr` checks for a new push; on exit `4`, resolve again only if the task calls for following the new head. `--mr` expects the MR and pipeline in the same project. If `resolve` returns a pipeline in a fork, use the returned project ID to inspect it and check the MR head separately in the MR's project.
+3. `wait` prints a summary before returning. For an existing snapshot without waiting, run `scripts/gl-pipeline summary group/project 12345 --log-lines 40`. Read the first actionable error, not just the runner's final exit line. Widen the trace window or use the job ID and [API reference](references/api.md) for a full trace, individual test failures, or artifacts.
+4. If a manual job is authorized and needed, play its exact job ID in its own project: `scripts/gl-pipeline play group/project 67890 'CHECK_MODE=full'`. Then wait on the same pinned pipeline; don't switch to the branch's latest run.
+5. Report with the template below.
+
+**Firstmate crewmates:** When the brief calls for a pause marker, append `paused [wait=job] [at=<epoch>]: …` once just before the first hold. Use `gl-pipeline wait` as the single foreground blocking command, with the Bash tool timeout above `--timeout` so there is time for in-flight requests and the summary. If you reissue the wait, don't append the marker or make a separate status call.
+
+| `wait` exit | Meaning |
+| --- | --- |
+| `0` | No failed or blocking pipeline remains. Check the summary for skipped pipelines and unrun jobs. |
+| `1` | The pinned pipeline or a downstream pipeline failed or was canceled. |
+| `2` | A pipeline is waiting on a manual job. |
+| `3` | Poll deadline reached; report what is still pending. |
+| `4` | The pinned pipeline no longer matches the current MR head. |
+| `10` | Usage or API error, not a CI verdict. |
+
+## Interpret the result
+
+- Pipeline status `manual` means blocked on a person. A manual job with `allow_failure=true` can remain unrun under a green pipeline: green doesn't mean that check passed.
+- A trigger without a waiting strategy (such as `strategy: depend` or `strategy: mirror`) passes as soon as the downstream pipeline is created. The parent can be green while its child is running or failed.
+- A green security-scan job may only have submitted a scan. Use the `appsec` skill to verify findings. Zero published test results similarly doesn't prove that no tests ran.
+
+## Authorization
+
+Play only a job still in `manual` status (the script refuses others with exit `6`) and authorized by the task or standing project policy. Never play deploy, apply, release, restart, or unclear jobs without explicit approval. Don't play optional jobs just to clear the list. If the play response is ambiguous, recheck status before taking any further action. Never retry or cancel as a side effect of watching, and never merge.
+
+## Report
+
+- **Pipeline:** URL; tested SHA (and MR head if different).
+- **Outcome:** Parent and downstream results; what passed, failed, or was skipped.
+- **Failures:** Job name/URL and the first actionable error line.
+- **Manual jobs pending:** Project, job ID, and whether it blocks.
+- **Not verified:** Unrun checks, unavailable reports, or findings not reviewed.

@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+export FIXTURE_DIR="$here/fixtures" EXPECTED_HOST=gitlab.com GL_PIPELINE_TEST=1
+export PATH="$FIXTURE_DIR:$PATH"
+FIXTURE_STATE=$(mktemp -d)
+export FIXTURE_STATE
+trap 'rm -rf "$FIXTURE_STATE"' EXIT
+
+check() {
+  local expected=$1 pattern=$2 rc=0
+  shift 2
+  output=$(/bin/bash "$here/gl-pipeline" "$@" 2>&1) || rc=$?
+  if [[ $rc != "$expected" || $output != *"$pattern"* ]]; then
+    printf 'FAIL: %s (wanted exit %s and %s; got exit %s)\n%s\n' "$*" "$expected" "$pattern" "$rc" "$output" >&2
+    exit 1
+  fi
+  printf 'PASS: %s (exit %s)\n' "$*" "$rc"
+}
+
+check 0 '"id": 11' resolve group/project 1
+check 0 '"id": 12' resolve 100 2
+check 5 'no pipeline' resolve 100 3
+check 0 '5 passed' wait group/project 11 --mr 1 --timeout 1m
+[[ $output == *'optional  (job 112, allow_failure=true)'* ]]
+check 1 'Pipeline 22: failed' wait 100 21
+[[ $output == *'first-page'* && $output == *'second-page'* && $output == *'first actionable failure'* ]]
+check 0 'exited 1' summary 100 21 --log-lines 1
+[[ $output != *'first actionable failure'* ]]
+check 2 'allow_failure=false' wait 100 31
+check 2 'explicit-manual' wait 100 81
+check 1 'Pipeline 92: failed' wait 100 91 --interval 0 --timeout 1m
+GL_PIPELINE_TEST= check 10 'at least 5 seconds' wait 100 41 --interval 1
+check 3 'Wait timed out' wait 100 41 --interval 0 --timeout 1s
+check 4 'does not match the current MR head' wait 100 51 --mr 5 --interval 0
+check 0 'Pipeline 71: success' wait 100 71 --interval 0 --timeout 1m
+check 6 'not manual' play 100 61
+check 0 '"status": "pending"' play 100 62 COUNT=123 'NOTE=:id = exact' EMPTY=
+check 10 'GitLab API request failed' summary 100 999
+check 10 '--timeout needs a duration' wait 100 41 --timeout bad
+EXPECTED_HOST=gitlab.example check 0 '"id": 11' --hostname gitlab.example resolve group/project 1
+printf 'All gl-pipeline tests passed.\n'

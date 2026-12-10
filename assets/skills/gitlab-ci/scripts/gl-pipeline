@@ -1,0 +1,250 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  printf '%s\n' 'Usage: gl-pipeline [--hostname HOST] COMMAND ...' \
+    '  resolve PROJECT MR_IID' \
+    '  wait PROJECT PIPELINE_ID [--mr MR_IID] [--timeout 30m] [--interval 30]' \
+    '  summary PROJECT PIPELINE_ID [--log-lines 40]' \
+    '  play PROJECT JOB_ID [KEY=VALUE ...]'
+}
+
+die() { printf 'gl-pipeline: %s\n' "$*" >&2; exit 10; }
+not_found() { printf 'gl-pipeline: no pipeline for the current MR head\n' >&2; exit 5; }
+json() { jq "$@" || die 'unexpected JSON response'; }
+
+api() {
+  glab api --hostname "$host" "$@" || die "GitLab API request failed: $1"
+}
+
+# GitLab can discard old merge commits, job traces and test reports.
+optional_get() {
+  local result
+  if result=$(glab api --hostname "$host" "$1" 2>&1); then
+    printf '%s' "$result"
+  elif [[ $result != *'(HTTP 404)' && $result != 'glab: HTTP 404' ]]; then
+    printf '%s\n' "$result" >&2
+    die "GitLab API request failed: $1"
+  fi
+}
+
+pages() { api "$1?per_page=100" --paginate | json -ces 'if length > 0 and all(.[]; type == "array") then add else error("expected list pages") end'; }
+
+matches_head() {
+  local pipeline=$1 head=$2 mr_iid=$3 fields sha source ref pid commit matches
+  fields=$(json -er '[.sha, .source, .ref, .project_id] | @tsv' <<<"$pipeline") || exit $?
+  IFS=$'\t' read -r sha source ref pid <<<"$fields"
+  [[ $sha != "$head" ]] || return 0
+  [[ $source == merge_request_event && $ref == "refs/merge-requests/$mr_iid/merge" ]] || return 1
+  commit=$(optional_get "projects/$pid/repository/commits/$sha") || exit $?
+  [[ -n $commit ]] || return 1
+  matches=$(json -r --arg head "$head" '.parent_ids | length >= 2 and index($head) != null' <<<"$commit") || exit $?
+  [[ $matches == true ]]
+}
+
+resolve() {
+  local endpoint="projects/$1/merge_requests/$2" mr head candidates pipeline rc current
+  mr=$(api "$endpoint")
+  head=$(json -er '.sha' <<<"$mr")
+  candidates=$(pages "$endpoint/pipelines")
+  candidates=$(json -c --argjson mr "$mr" '
+    [$mr.head_pipeline] + (sort_by(.id) | reverse) | map(select(. != null))
+    | reduce .[] as $p ([]; if any(.[]; .id == $p.id) then . else . + [$p] end) | .[]' <<<"$candidates")
+
+  while IFS= read -r pipeline; do
+    [[ -n $pipeline ]] || continue
+    rc=0
+    matches_head "$pipeline" "$head" "$2" || rc=$?
+    case $rc in
+      0)
+        mr=$(api "$endpoint")
+        current=$(json -er '.sha' <<<"$mr")
+        [[ $current == "$head" ]] || not_found
+        json '{id, project_id, sha, status, source, web_url}' <<<"$pipeline"
+        return ;;
+      1) ;;
+      *) exit "$rc" ;;
+    esac
+  done <<<"$candidates"
+  not_found
+}
+
+collect() {
+  local project=$1 id=$2 depth=$3 endpoint="projects/$1/pipelines/$2"
+  local pipeline jobs bridges children child_project child_id
+  [[ $seen != *" $id "* ]] || return 0
+  seen="$seen$id "
+  pipeline=$(api "$endpoint")
+  jobs=$(pages "$endpoint/jobs")
+  bridges=$(pages "$endpoint/bridges")
+  printf '%s\n' "$pipeline" "$jobs" "$bridges" | json -ces --arg project "$project" --argjson depth "$depth" '
+    . as [$pipeline, $jobs, $bridges]
+    | {project: $project, depth: $depth, pipeline: ($pipeline | {id, web_url, sha, status, source, ref, project_id}),
+       jobs: ($jobs | map({id, stage, name, status, allow_failure})),
+       bridges: ($bridges | map({id, stage, name, status, allow_failure}))}'
+  children=$(json -r '.[] | .downstream_pipeline | select(. != null) | [.project_id, .id] | join(" ")' <<<"$bridges")
+  while read -r child_project child_id; do
+    [[ -n $child_project || -n $child_id ]] || continue
+    [[ $child_project =~ $id_pattern && $child_id =~ $id_pattern ]] || die "invalid downstream pipeline from $endpoint"
+    collect "$child_project" "$child_id" "$((depth + 1))"
+  done <<<"$children"
+}
+
+outcome() {
+  json -sr '
+    def active: IN("created", "waiting_for_resource", "preparing", "pending", "running", "scheduled", "canceling");
+    def manual: .status == "manual" and .allow_failure == false;
+    # A pipeline waits on a person when it is blocked by a manual job and nothing else in it can run.
+    def blocked: .pipeline.status == "manual" or
+      ((.jobs + .bridges) | any(.[]; manual) and (any(.[]; .status | active) | not));
+    if any(.[]; .pipeline.status | IN("failed", "canceled")) then 1
+    elif any(.[]; blocked) and (any(.[]; (.pipeline.status | active) and (blocked | not)) | not) then 2
+    elif all(.[]; (.pipeline.status | IN("success", "skipped")) and
+      (any(.bridges[]; .status | active) | not)) then 0
+    else -1 end' <<<"$snapshot"
+}
+
+summary() {
+  local entries row endpoint report failures job_id job_name trace
+  entries=$(json -c . <<<"$snapshot")
+  while IFS= read -r row; do
+    json -r '
+      ("  " * .depth // "") as $indent
+      | "\($indent)Pipeline \(.pipeline.id): \(.pipeline.status)  \(.pipeline.sha)  \(.pipeline.web_url)",
+        ((.jobs + .bridges) | group_by(.stage) | sort_by(map(.id) | min)[] | "\($indent)  \(.[0].stage):",
+          (.[] | "\($indent)    \(.status)  \(.name)  (job \(.id)\(if .status == "manual" then ", allow_failure=\(.allow_failure)" else "" end))"))' <<<"$row"
+    endpoint=$(json -r '"projects/\(.project)/pipelines/\(.pipeline.id)"' <<<"$row")
+    report=$(optional_get "$endpoint/test_report_summary")
+    if [[ -n $report ]]; then
+      json -r '.total | select(. != null) | "  Tests: \(.count) total, \(.success) passed, \(.failed) failed, \(.skipped) skipped, \(.error) errors"' <<<"$report"
+    fi
+    failures=$(json -r '.project as $p | .jobs[] | select(.status == "failed") | ["projects/\($p)/jobs/\(.id)/trace", .name] | @tsv' <<<"$row")
+    while IFS=$'\t' read -r job_id job_name; do
+      [[ -n $job_id && $log_lines -gt 0 ]] || continue
+      trace=$(optional_get "$job_id")
+      printf '  Trace: %s (%s)\n' "$job_name" "$job_id"
+      if [[ -n $trace ]]; then
+        tail -n "$log_lines" <<<"$trace"
+      else
+        printf '  Trace unavailable\n'
+      fi
+    done <<<"$failures"
+  done <<<"$entries"
+}
+
+wait_for_pipeline() {
+  local endpoint="projects/$project/merge_requests/$mr_iid" head='' mr current pipeline rc remaining
+  SECONDS=0
+  if [[ -n $mr_iid ]]; then
+    mr=$(api "$endpoint")
+    head=$(json -er '.sha' <<<"$mr")
+  fi
+  while :; do
+    snapshot=$(collect "$project" "$id" 0)
+    if [[ -n $head ]]; then
+      mr=$(api "$endpoint")
+      current=$(json -er '.sha' <<<"$mr")
+      if [[ $current != "$head" ]]; then
+        rc=4
+        break
+      fi
+      if [[ -z ${pipeline:-} ]]; then
+        pipeline=$(json -sc '.[0].pipeline' <<<"$snapshot")
+        rc=0
+        matches_head "$pipeline" "$head" "$mr_iid" || rc=$?
+        case $rc in 0) ;; 1) rc=4; break ;; *) exit "$rc" ;; esac
+      fi
+    fi
+    rc=$(outcome)
+    [[ $rc == -1 ]] || break
+    remaining=$((timeout_seconds - SECONDS))
+    if [[ $remaining -le 0 ]]; then
+      rc=3
+      break
+    fi
+    if [[ $interval -gt 0 ]]; then
+      sleep "$((interval < remaining ? interval : remaining))"
+    fi
+  done
+  summary
+  case $rc in
+    2) printf 'Waiting on a manual job\n' ;;
+    3) printf 'Wait timed out\n' ;;
+    4) printf 'The pinned pipeline does not match the current MR head\n' ;;
+  esac
+  exit "$rc"
+}
+
+play() {
+  local endpoint="projects/$1/jobs/$2" job vars='[]' arg
+  shift 2
+  for arg do
+    [[ $arg == *=* && -n ${arg%%=*} ]] || die 'job variables must be KEY=VALUE'
+    vars=$(json -c --arg key "${arg%%=*}" --arg value "${arg#*=}" '. + [{key: $key, value: $value}]' <<<"$vars")
+  done
+  job=$(api "$endpoint")
+  local status
+  status=$(json -er '.status' <<<"$job")
+  if [[ $status != manual ]]; then
+    printf 'gl-pipeline: job %s is %s, not manual\n' "$id" "$status" >&2
+    exit 6
+  fi
+  json -cn --argjson vars "$vars" '{job_variables_attributes: $vars}' |
+    api "$endpoint/play" --method POST --input - | json '{status, web_url}'
+}
+
+host=gitlab.com
+if [[ ${1:-} == --hostname ]]; then
+  [[ $# -ge 2 && -n $2 ]] || die '--hostname needs a host'
+  host=$2
+  shift 2
+fi
+if [[ ${1:-} == --help && $# == 1 ]]; then usage; exit 0; fi
+[[ $# -ge 3 ]] || { usage >&2; die 'missing arguments'; }
+command=$1
+project=$2
+id=$3
+shift 3
+id_pattern='^[1-9][0-9]*$'
+path_pattern='^[a-zA-Z0-9_.-]+(/[a-zA-Z0-9_.-]+)+$'
+[[ $id =~ $id_pattern ]] || die 'MR, pipeline and job IDs must be positive integers'
+[[ $project =~ $id_pattern || $project =~ $path_pattern ]] || die 'project must be a numeric ID or a full path'
+project=$(json -nr --arg project "$project" '$project | @uri')
+seen=' '
+log_lines=40
+case $command in
+  resolve) [[ $# == 0 ]] || die 'resolve takes only PROJECT and MR_IID'; resolve "$project" "$id" ;;
+  play) play "$project" "$id" "$@" ;;
+  summary)
+    if [[ $# == 2 && $1 == --log-lines && $2 =~ ^[0-9]{1,8}$ ]]; then
+      log_lines=$((10#$2))
+    elif [[ $# != 0 ]]; then
+      die 'summary accepts only --log-lines N after the pipeline ID'
+    fi
+    snapshot=$(collect "$project" "$id" 0)
+    summary ;;
+  wait)
+    mr_iid=''
+    timeout_seconds=1800
+    interval=30
+    duration_pattern='^([0-9]{1,8})([smh]?)$'
+    while [[ $# -gt 0 ]]; do
+      [[ $# -ge 2 ]] || die "$1 needs a value"
+      case $1 in
+        --mr) [[ $2 =~ $id_pattern ]] || die '--mr needs a positive MR IID'; mr_iid=$2 ;;
+        --interval)
+          [[ $2 =~ ^[0-9]{1,8}$ ]] || die '--interval needs seconds'
+          interval=$((10#$2))
+          # Fast polling exists for the self-test; real waits must not hammer the API.
+          [[ $interval -ge 5 || ${GL_PIPELINE_TEST:-} == 1 ]] || die '--interval must be at least 5 seconds' ;;
+        --timeout)
+          [[ $2 =~ $duration_pattern ]] || die '--timeout needs a duration such as 30m or 60s'
+          timeout_seconds=$((10#${BASH_REMATCH[1]}))
+          case ${BASH_REMATCH[2]} in m) timeout_seconds=$((timeout_seconds * 60));; h) timeout_seconds=$((timeout_seconds * 3600));; esac ;;
+        *) die "unknown wait option: $1" ;;
+      esac
+      shift 2
+    done
+    wait_for_pipeline ;;
+  *) usage >&2; die "unknown command: $command" ;;
+esac

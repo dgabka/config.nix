@@ -10,7 +10,6 @@
   reviewerAgent = piAssets + "/agents/clean-reviewer.md";
   appsecAgent = piAssets + "/agents/appsec-engineer.md";
   toolsmithAgent = piAssets + "/agents/toolsmith.md";
-  cleanCr = piAssets + "/role-skills/clean-cr";
   impeccableSrc = pkgs.fetchFromGitHub {
     owner = "pbakaus";
     repo = "impeccable";
@@ -49,10 +48,10 @@ in {
           exec pi --append-system-prompt ${frontendAgent} --skill ${impeccable} "$@"
         '')
         (pkgs.writeShellScriptBin "pi-review" ''
-          exec pi --append-system-prompt ${reviewerAgent} --skill ${cleanCr} --tools read,bash,grep,find,ls --no-mcp "$@"
+          exec pi --append-system-prompt ${reviewerAgent} --tools read,bash,grep,find,ls --no-mcp "$@"
         '')
         (pkgs.writeShellScriptBin "pi-appsec" ''
-          exec pi --append-system-prompt ${appsecAgent} "$@"
+          exec pi --append-system-prompt ${appsecAgent} --thinking high "$@"
         '')
         (pkgs.writeShellScriptBin "pi-toolsmith" ''
           exec pi --append-system-prompt ${toolsmithAgent} "$@"
@@ -68,7 +67,6 @@ in {
       ".pi/agent/agents/appsec-engineer.md".source = appsecAgent;
       ".pi/agent/agents/toolsmith.md".source = toolsmithAgent;
       ".pi/agent/role-skills/impeccable".source = impeccable;
-      ".pi/agent/role-skills/clean-cr".source = cleanCr;
       ".pi/agent/prompts/grill-me.md".source = piAssets + "/prompts/grill-me.md";
       ".pi/agent/skills/grilling/SKILL.md".source = pkgs.fetchurl {
         url = "https://raw.githubusercontent.com/mattpocock/skills/1fffdf0c54d934d4cde43044cdf7477ec5284dfd/skills/productivity/grilling/SKILL.md";

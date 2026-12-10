@@ -1,0 +1,510 @@
+{
+  "projects/group%2Fproject/merge_requests/1": {
+    "sha": "a1",
+    "head_pipeline": {
+      "id": 11,
+      "project_id": 100,
+      "sha": "a1",
+      "status": "success",
+      "source": "merge_request_event",
+      "ref": "refs/merge-requests/1/head",
+      "web_url": "https://gitlab.example/group/project/-/pipelines/11"
+    }
+  },
+  "projects/group%2Fproject/merge_requests/1/pipelines?per_page=100": [
+    {
+      "id": 11,
+      "project_id": 100,
+      "sha": "a1",
+      "status": "success",
+      "source": "merge_request_event",
+      "ref": "refs/merge-requests/1/head",
+      "web_url": "https://gitlab.example/group/project/-/pipelines/11"
+    }
+  ],
+  "projects/100/merge_requests/2": {
+    "sha": "a1",
+    "head_pipeline": null
+  },
+  "projects/100/merge_requests/2/pipelines?per_page=100": {
+    "fixturePages": [
+      [
+        {
+          "id": 13,
+          "project_id": 100,
+          "sha": "a0",
+          "status": "success",
+          "source": "merge_request_event",
+          "ref": "refs/merge-requests/3/merge",
+          "web_url": "https://gitlab.example/group/project/-/pipelines/13"
+        }
+      ],
+      [
+        {
+          "id": 12,
+          "project_id": 100,
+          "sha": "c1",
+          "status": "success",
+          "source": "merge_request_event",
+          "ref": "refs/merge-requests/2/merge",
+          "web_url": "https://gitlab.example/group/project/-/pipelines/12"
+        }
+      ]
+    ]
+  },
+  "projects/100/merge_requests/3": {
+    "sha": "a1",
+    "head_pipeline": {
+      "id": 13,
+      "project_id": 100,
+      "sha": "a0",
+      "status": "success",
+      "source": "merge_request_event",
+      "ref": "refs/merge-requests/3/merge",
+      "web_url": "https://gitlab.example/group/project/-/pipelines/13"
+    }
+  },
+  "projects/100/merge_requests/3/pipelines?per_page=100": [
+    {
+      "id": 13,
+      "project_id": 100,
+      "sha": "a0",
+      "status": "success",
+      "source": "merge_request_event",
+      "ref": "refs/merge-requests/3/merge",
+      "web_url": "https://gitlab.example/group/project/-/pipelines/13"
+    }
+  ],
+  "projects/100/repository/commits/c1": {
+    "parent_ids": [
+      "target",
+      "a1"
+    ]
+  },
+  "projects/100/repository/commits/a0": {
+    "parent_ids": [
+      "old-target",
+      "old-head"
+    ]
+  },
+  "projects/group%2Fproject/pipelines/11": {
+    "id": 11,
+    "project_id": 100,
+    "sha": "a1",
+    "status": "success",
+    "source": "merge_request_event",
+    "ref": "refs/merge-requests/1/head",
+    "web_url": "https://gitlab.example/group/project/-/pipelines/11"
+  },
+  "projects/group%2Fproject/pipelines/11/jobs?per_page=100": [
+    {
+      "id": 111,
+      "status": "success",
+      "stage": "test",
+      "name": "test",
+      "allow_failure": false
+    },
+    {
+      "id": 112,
+      "status": "manual",
+      "stage": "checks",
+      "name": "optional",
+      "allow_failure": true
+    }
+  ],
+  "projects/group%2Fproject/pipelines/11/bridges?per_page=100": [],
+  "projects/group%2Fproject/pipelines/11/test_report_summary": {
+    "total": {
+      "count": 5,
+      "success": 5,
+      "failed": 0,
+      "skipped": 0,
+      "error": 0
+    }
+  },
+  "projects/100/pipelines/21": {
+    "id": 21,
+    "project_id": 100,
+    "sha": "a1",
+    "status": "success",
+    "source": "push",
+    "ref": "main",
+    "web_url": "https://gitlab.example/group/project/-/pipelines/21"
+  },
+  "projects/100/pipelines/21/jobs?per_page=100": [],
+  "projects/100/pipelines/21/bridges?per_page=100": [
+    {
+      "id": 211,
+      "status": "success",
+      "stage": "build",
+      "name": "child",
+      "allow_failure": false,
+      "downstream_pipeline": {
+        "id": 22,
+        "project_id": 200
+      }
+    }
+  ],
+  "projects/100/pipelines/21/test_report_summary": {
+    "total": {
+      "count": 0,
+      "success": 0,
+      "failed": 0,
+      "skipped": 0,
+      "error": 0
+    }
+  },
+  "projects/200/pipelines/22": {
+    "id": 22,
+    "project_id": 200,
+    "sha": "a1",
+    "status": "failed",
+    "source": "push",
+    "ref": "main",
+    "web_url": "https://gitlab.example/group/project/-/pipelines/22"
+  },
+  "projects/200/pipelines/22/jobs?per_page=100": {
+    "fixturePages": [
+      [
+        {
+          "id": 221,
+          "status": "success",
+          "stage": "test",
+          "name": "first-page",
+          "allow_failure": false
+        }
+      ],
+      [
+        {
+          "id": 222,
+          "status": "failed",
+          "stage": "test",
+          "name": "second-page",
+          "allow_failure": false
+        }
+      ]
+    ]
+  },
+  "projects/200/pipelines/22/bridges?per_page=100": [],
+  "projects/200/pipelines/22/test_report_summary": {
+    "fixtureError": 404
+  },
+  "projects/200/jobs/222/trace": "not retained\nfirst actionable failure\nexited 1\n",
+  "projects/100/pipelines/31": {
+    "id": 31,
+    "project_id": 100,
+    "sha": "a1",
+    "status": "running",
+    "source": "push",
+    "ref": "main",
+    "web_url": "https://gitlab.example/group/project/-/pipelines/31"
+  },
+  "projects/100/pipelines/31/jobs?per_page=100": [
+    {
+      "id": 311,
+      "status": "manual",
+      "stage": "checks",
+      "name": "required",
+      "allow_failure": false
+    }
+  ],
+  "projects/100/pipelines/31/bridges?per_page=100": [],
+  "projects/100/pipelines/31/test_report_summary": {
+    "total": {
+      "count": 0,
+      "success": 0,
+      "failed": 0,
+      "skipped": 0,
+      "error": 0
+    }
+  },
+  "projects/100/pipelines/41": {
+    "id": 41,
+    "project_id": 100,
+    "sha": "a1",
+    "status": "running",
+    "source": "push",
+    "ref": "main",
+    "web_url": "https://gitlab.example/group/project/-/pipelines/41"
+  },
+  "projects/100/pipelines/41/jobs?per_page=100": [
+    {
+      "id": 411,
+      "status": "running",
+      "stage": "test",
+      "name": "test",
+      "allow_failure": false
+    }
+  ],
+  "projects/100/pipelines/41/bridges?per_page=100": [],
+  "projects/100/pipelines/41/test_report_summary": {
+    "total": {
+      "count": 0,
+      "success": 0,
+      "failed": 0,
+      "skipped": 0,
+      "error": 0
+    }
+  },
+  "projects/100/merge_requests/5": {
+    "fixtureSequence": [
+      {
+        "sha": "a1",
+        "head_pipeline": {
+          "id": 51,
+          "project_id": 100,
+          "sha": "a1",
+          "status": "success",
+          "source": "merge_request_event",
+          "ref": "refs/merge-requests/5/head",
+          "web_url": "https://gitlab.example/group/project/-/pipelines/51"
+        }
+      },
+      {
+        "sha": "a1",
+        "head_pipeline": {
+          "id": 51,
+          "project_id": 100,
+          "sha": "a1",
+          "status": "success",
+          "source": "merge_request_event",
+          "ref": "refs/merge-requests/5/head",
+          "web_url": "https://gitlab.example/group/project/-/pipelines/51"
+        }
+      },
+      {
+        "sha": "a2",
+        "head_pipeline": {
+          "id": 51,
+          "project_id": 100,
+          "sha": "a1",
+          "status": "success",
+          "source": "merge_request_event",
+          "ref": "refs/merge-requests/5/head",
+          "web_url": "https://gitlab.example/group/project/-/pipelines/51"
+        }
+      }
+    ]
+  },
+  "projects/100/merge_requests/5/pipelines?per_page=100": [
+    {
+      "id": 51,
+      "project_id": 100,
+      "sha": "a1",
+      "status": "success",
+      "source": "merge_request_event",
+      "ref": "refs/merge-requests/5/head",
+      "web_url": "https://gitlab.example/group/project/-/pipelines/51"
+    }
+  ],
+  "projects/100/pipelines/51": {
+    "id": 51,
+    "project_id": 100,
+    "sha": "a1",
+    "status": "running",
+    "source": "merge_request_event",
+    "ref": "refs/merge-requests/5/head",
+    "web_url": "https://gitlab.example/group/project/-/pipelines/51"
+  },
+  "projects/100/pipelines/51/jobs?per_page=100": [
+    {
+      "id": 511,
+      "status": "running",
+      "stage": "test",
+      "name": "test",
+      "allow_failure": false
+    }
+  ],
+  "projects/100/pipelines/51/bridges?per_page=100": [],
+  "projects/100/pipelines/51/test_report_summary": {
+    "total": {
+      "count": 0,
+      "success": 0,
+      "failed": 0,
+      "skipped": 0,
+      "error": 0
+    }
+  },
+  "projects/100/jobs/61": {
+    "status": "success"
+  },
+  "projects/100/jobs/62": {
+    "status": "manual"
+  },
+  "projects/100/jobs/62/play": {
+    "status": "pending",
+    "web_url": "https://gitlab.example/group/project/-/jobs/62"
+  },
+  "projects/100/pipelines/71": {
+    "fixtureSequence": [
+      {
+        "id": 71,
+        "project_id": 100,
+        "sha": "a1",
+        "status": "running",
+        "source": "push",
+        "ref": "main",
+        "web_url": "https://gitlab.example/group/project/-/pipelines/71"
+      },
+      {
+        "id": 71,
+        "project_id": 100,
+        "sha": "a1",
+        "status": "success",
+        "source": "push",
+        "ref": "main",
+        "web_url": "https://gitlab.example/group/project/-/pipelines/71"
+      }
+    ]
+  },
+  "projects/100/pipelines/71/jobs?per_page=100": {
+    "fixtureSequence": [
+      [
+        {
+          "id": 711,
+          "status": "running",
+          "stage": "test",
+          "name": "eventual",
+          "allow_failure": false
+        }
+      ],
+      [
+        {
+          "id": 711,
+          "status": "success",
+          "stage": "test",
+          "name": "eventual",
+          "allow_failure": false
+        }
+      ]
+    ]
+  },
+  "projects/100/pipelines/71/bridges?per_page=100": [],
+  "projects/100/pipelines/71/test_report_summary": {
+    "total": {
+      "count": 0,
+      "success": 0,
+      "failed": 0,
+      "skipped": 0,
+      "error": 0
+    }
+  },
+  "projects/100/pipelines/81": {
+    "id": 81,
+    "project_id": 100,
+    "sha": "a1",
+    "status": "manual",
+    "source": "push",
+    "ref": "main",
+    "web_url": "https://gitlab.example/group/project/-/pipelines/81"
+  },
+  "projects/100/pipelines/81/jobs?per_page=100": [
+    {
+      "id": 811,
+      "status": "created",
+      "stage": "later",
+      "name": "blocked",
+      "allow_failure": false
+    },
+    {
+      "id": 812,
+      "status": "manual",
+      "stage": "checks",
+      "name": "explicit-manual",
+      "allow_failure": false
+    }
+  ],
+  "projects/100/pipelines/81/bridges?per_page=100": [],
+  "projects/100/pipelines/81/test_report_summary": {
+    "total": {
+      "count": 0,
+      "success": 0,
+      "failed": 0,
+      "skipped": 0,
+      "error": 0
+    }
+  },
+  "projects/100/pipelines/91": {
+    "id": 91,
+    "project_id": 100,
+    "sha": "a1",
+    "status": "manual",
+    "source": "push",
+    "ref": "main",
+    "web_url": "https://gitlab.example/group/project/-/pipelines/91"
+  },
+  "projects/100/pipelines/91/jobs?per_page=100": [
+    {
+      "id": 911,
+      "status": "manual",
+      "stage": "deploy",
+      "name": "gate",
+      "allow_failure": false
+    }
+  ],
+  "projects/100/pipelines/91/bridges?per_page=100": [
+    {
+      "id": 912,
+      "status": "success",
+      "stage": "build",
+      "name": "child",
+      "allow_failure": false,
+      "downstream_pipeline": {
+        "id": 92,
+        "project_id": 100
+      }
+    }
+  ],
+  "projects/100/pipelines/91/test_report_summary": {
+    "fixtureError": 404
+  },
+  "projects/100/pipelines/92": {
+    "fixtureSequence": [
+      {
+        "id": 92,
+        "project_id": 100,
+        "sha": "a1",
+        "status": "running",
+        "source": "parent_pipeline",
+        "ref": "main",
+        "web_url": "https://gitlab.example/group/project/-/pipelines/92"
+      },
+      {
+        "id": 92,
+        "project_id": 100,
+        "sha": "a1",
+        "status": "failed",
+        "source": "parent_pipeline",
+        "ref": "main",
+        "web_url": "https://gitlab.example/group/project/-/pipelines/92"
+      }
+    ]
+  },
+  "projects/100/pipelines/92/jobs?per_page=100": {
+    "fixtureSequence": [
+      [
+        {
+          "id": 921,
+          "status": "running",
+          "stage": "test",
+          "name": "child-test",
+          "allow_failure": false
+        }
+      ],
+      [
+        {
+          "id": 921,
+          "status": "failed",
+          "stage": "test",
+          "name": "child-test",
+          "allow_failure": false
+        }
+      ]
+    ]
+  },
+  "projects/100/pipelines/92/bridges?per_page=100": [],
+  "projects/100/pipelines/92/test_report_summary": {
+    "fixtureError": 404
+  },
+  "projects/100/jobs/921/trace": "child failure after the parent blocked"
+}

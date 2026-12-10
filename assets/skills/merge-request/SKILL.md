@@ -1,17 +1,36 @@
 ---
 name: merge-request
-description: Open or update a GitLab merge request with glab. Use when the user requests it or the task's delivery policy authorizes it.
+description: Open or update a GitLab merge request from the current branch with glab. Use when the user asks to create, open, or update an MR, or when the task's delivery policy authorizes MR delivery.
 ---
 
 # Merge Request Skill
 
-Do not push or publish from a read-only or local-only task. Authorization to open an MR does not authorize merging it.
+Use `glab` to open or update a GitLab merge request from the current branch. Don't push or publish from a read-only or local-only task. Opening an MR never authorizes merging it.
+
+## Preflight
+
+```sh
+command -v glab && git rev-parse --abbrev-ref HEAD && git status --short && git remote get-url origin
+```
+
+- Host and project come from `origin`: `git@gitlab.com:group/sub/project.git` → host `gitlab.com`, project `group/sub/project`. Check `glab auth status --hostname <host>`.
+- Target branch: the one the task names, otherwise the project default: `glab repo view <project> -F json --jq .default_branch`.
+- Stop and report if `glab` is missing or unauthenticated, HEAD is detached, the current branch is the target branch, or uncommitted changes belong in the MR.
 
 ## Flow
 
-1. Check the source branch, worktree status, remote, destination GitLab project, and intended target branch. Verify `glab auth status --hostname <host>` for that host. Stop if `glab` is unavailable or unauthenticated, HEAD is detached, the source is the default branch, or the destination or target cannot be established.
-2. Check for an open MR for the same source and target; reuse it rather than opening a duplicate. Inspect the commits and diff against the target, then write a concise title and description (see Description).
-3. When MR delivery is authorized, push the source branch if needed and open the MR without asking the user to approve the draft. Update that same MR if the user requests changes. Do not force-push unless explicitly authorized.
+1. Inspect what the MR will contain:
+   ```sh
+   git fetch origin "$target"
+   git log --oneline "origin/$target..HEAD"
+   git diff --stat "origin/$target...HEAD"
+   ```
+2. Look for an open MR from this branch and update it rather than opening a duplicate:
+   ```sh
+   glab mr list -R <project> -s "$branch" -t "$target" -F json
+   ```
+3. Push the branch if the remote is missing it or behind: `git push -u origin HEAD`. Never force-push unless explicitly authorized; then use `--force-with-lease`.
+4. Write the title and description (see Description), then create or update the MR without asking for draft approval. If the user asks for changes, update the same MR.
 
 ## Description
 
@@ -25,12 +44,16 @@ Write it for the reviewer: what the MR changes and, when it isn't obvious, why.
 - No request summaries, approval status, pending work, commit hashes, file inventories, generic caveats or "nothing else changed" disclaimers. Mention a limitation or rollout step only when it concretely affects reviewing or deploying, briefly and once.
 - Keep it short; prefer deleting a line over qualifying it. When the MR changes later, update the description in place to match the current state.
 
-## Create
+## Create or update
 
-Prefer a file for the description so quoting does not mangle markdown:
+Write the description to a file so quoting can't mangle markdown, then:
 
 ```sh
-glab mr create --repo <repo-url> --source-branch "$branch" --target-branch "$target" --title "…" --description-file <path>
+glab mr create -R <project> --source-branch "$branch" --target-branch "$target" \
+  --title "…" --description-file <path> --yes
+glab mr update <iid> -R <project> --title "…" --description-file <path> --yes
 ```
 
-After creating or updating, report the MR URL. Use the `gitlab-ci` skill if the task requires following the pipeline or playing an authorized job.
+`--yes` skips glab's confirmation prompt. Optional flags: `--draft`, `--assignee <user>`, `--reviewer <user>`, `--label <label>`.
+
+After creating or updating, report the MR URL. To follow its pipeline or play an authorized manual job, use the `gitlab-ci` skill.

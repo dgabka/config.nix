@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+[[ $1 == api && $2 == --hostname && $3 == "$EXPECTED_HOST" ]] || exit 99
+route=$4
+shift 4
+response=$(jq -ce --arg route "$route" '.[$route]' "$FIXTURE_DIR/api.json") || {
+  printf 'Unstubbed route: %s\n' "$route" >&2
+  exit 99
+}
+case $route in
+  */play)
+    [[ $# == 4 && $1 == --method && $2 == POST && $3 == --input && $4 == - ]] || exit 99
+    jq -e '.job_variables_attributes == [{key:"COUNT",value:"123"},{key:"NOTE",value:":id = exact"},{key:"EMPTY",value:""}]' >/dev/null
+    ;;
+  *\?per_page=100) [[ $# == 1 && $1 == --paginate ]] || exit 99 ;;
+  *) [[ $# == 0 ]] || exit 99 ;;
+esac
+
+if [[ $(jq -r 'type == "object" and has("fixtureSequence")' <<<"$response") == true ]]; then
+  key=${route//\//_}
+  count=0
+  if [[ -f $FIXTURE_STATE/$key ]]; then read -r count <"$FIXTURE_STATE/$key"; fi
+  printf '%s\n' "$((count + 1))" >"$FIXTURE_STATE/$key"
+  response=$(jq -c --argjson count "$count" '.fixtureSequence | .[[$count, (length - 1)] | min]' <<<"$response")
+fi
+case $(jq -r 'if type == "object" then keys_unsorted[0] else type end' <<<"$response") in
+  fixturePages) jq -c '.fixturePages[]' <<<"$response" ;;
+  fixtureError) printf 'glab: Not Found (HTTP %s)\n' "$(jq -r .fixtureError <<<"$response")" >&2; exit 1 ;;
+  string) jq -r . <<<"$response" ;;
+  *) printf '%s\n' "$response" ;;
+esac

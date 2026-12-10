@@ -23,22 +23,22 @@ The work-machine configuration lives in the separate `wh.nix` repository and con
 Non-Nix sources consumed by modules:
 - `scripts/`: helper scripts wrapped by Home Manager.
 - `skills/`: shared agent skills.
-- `pi/`: Pi specialist prompts and skills.
+- `pi/`: Pi specialist agents and prompts.
 - `tmux/`, `zsh/`: program configuration fragments.
 
 ## Pi specialists
 
-Run a specialist from the project directory, or ask ordinary Pi to spawn it by name:
+Each specialist is a thin agent that loads a shared skill. The skills live in `assets/skills/` and are linked into `~/.agents/skills/`, so ordinary Pi and Firstmate crewmates can load them by name too.
 
-| Command | Agent | Use for |
-| --- | --- | --- |
-| `pi-frontend` | `frontend-engineer` | Frontend changes with Impeccable |
-| `pi-review` | `clean-reviewer` | Findings-only code review |
-| `pi-appsec` | `appsec-engineer` | Defensive vulnerability remediation |
-| `pi-toolsmith` | `toolsmith` | CLI, shell, and declarative configuration work |
+| Command | Agent | Skill | Use for |
+| --- | --- | --- | --- |
+| `pi-frontend` | `frontend-engineer` | `frontend` | UI changes verified in a real browser |
+| `pi-review` | `clean-reviewer` | `clean-cr` | Findings-only maintainability review |
+| `pi-appsec` | `appsec-engineer` | `appsec` | Security findings and vulnerability remediation |
+| `pi-toolsmith` | `toolsmith` | `toolsmith` | Nix, Pi, shell, and CLI configuration |
 
-Impeccable and `clean-cr` are not in ordinary Pi's skill list. Impeccable's launcher may download its version-pinned engine on first use. On the work profile, `appsec-engineer` can run `cx-work auth login`; complete the sign-in and MFA in the browser.
+Run a launcher from the project directory, or ask ordinary Pi to spawn the agent by name. Impeccable stays out of the shared skill list: only `pi-frontend` registers it, and the `frontend` skill reads it by path. Impeccable's launcher may download its version-pinned engine on first use.
 
-Use `/skill:gitlab-ci` to watch a specific MR pipeline, wait for required jobs, or play an authorized manual job.
+`gitlab-ci` follows an MR's pipeline, waits for jobs, and plays authorized manual jobs; `merge-request` opens and updates MRs.
 
 Use `/grill-me [topic]` to stress-test a plan, or `/skill:ponytail` to load Ponytail without the plugin's mode toggle.
