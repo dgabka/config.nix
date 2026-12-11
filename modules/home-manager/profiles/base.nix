@@ -28,4 +28,5 @@
   };
 
   xdg.enable = lib.mkDefault true;
+  xdg.configFile."rex/init.lua".source = ../../../assets/rex/init.lua;
 }
