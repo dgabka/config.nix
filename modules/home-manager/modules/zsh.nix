@@ -64,6 +64,11 @@
     initContent = lib.mkAfter ''
       ${builtins.readFile ../../../assets/zsh/content.zsh}
       source ${pkgs.pnpm_12}/share/zsh/site-functions/_pnpm
+
+      # Nix resets PATH at shell startup; put the Rex terminal's own CLI back in front.
+      if [ -n "''${REX_BIN_DIR:-}" ]; then
+        export PATH="$REX_BIN_DIR:$PATH"
+      fi
     '';
   };
 }

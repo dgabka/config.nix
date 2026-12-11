@@ -46,6 +46,10 @@
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
 
     git-wt.url = "github:dgabka/git-wt";
+
+    # Prebuilt Rex server and CLI; on macOS the Rex app (Homebrew cask) provides both.
+    rex.url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
+    rex.inputs.nixpkgs.follows = "nixpkgs";
   };
   outputs = {
     nixpkgs,

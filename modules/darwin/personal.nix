@@ -11,6 +11,7 @@
     "obsidian"
     "elmedia-player"
     "rancher"
+    "rex-app"
   ];
   homebrew.onActivation.cleanup = "zap";
 }

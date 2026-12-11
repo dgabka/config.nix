@@ -111,6 +111,8 @@
     description = "dgabka";
     extraGroups = ["networkmanager" "wheel"];
     shell = pkgs.zsh;
+    # Keep user services, such as the Rex server and its sessions, running after logout.
+    linger = true;
     packages = with pkgs; [
       git
     ];
