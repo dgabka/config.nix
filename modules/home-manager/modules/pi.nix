@@ -167,8 +167,7 @@ in {
         defaultThinkingLevel = "low";
         packages =
           [
-            # "npm:@sageveil/pi"
-            "${config.home.homeDirectory}/repos/sageveil/dist/ports/pi"
+            "npm:@sageveil/pi"
             {
               source = "git:github.com/DietrichGebert/ponytail";
               extensions = [];

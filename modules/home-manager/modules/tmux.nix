@@ -1,20 +1,18 @@
 {
-  config,
   pkgs,
   lib,
   ...
 }: let
   sageveil = pkgs.tmuxPlugins.mkTmuxPlugin {
     pluginName = "sageveil";
-    version = "0.2.9";
+    version = "0.2.10";
     rtpFilePath = "sageveil.tmux";
-    # src = pkgs.fetchFromGitHub {
-    #   owner = "sageveil";
-    #   repo = "tmux";
-    #   rev = "0.2.9";
-    #   sha256 = "sha256-QbPxhAkebhFtpeXi5YdEEGeMLx4SsbL19cvMjn5MDjc=";
-    # };
-    src = /. + "${config.home.homeDirectory}/repos/sageveil/dist/ports/tmux";
+    src = pkgs.fetchFromGitHub {
+      owner = "sageveil";
+      repo = "tmux";
+      rev = "0.2.10";
+      sha256 = "sha256-sWFoxGZfXZfyFl7mvDTU1WkssH9g1qJeH0wx3MAglik=";
+    };
   };
 in {
   programs.tmux = {

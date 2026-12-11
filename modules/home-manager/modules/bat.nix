@@ -1,5 +1,4 @@
 {
-  config,
   pkgs,
   lib,
   ...
@@ -11,13 +10,12 @@
     };
     themes = {
       sageveil = {
-        # src = pkgs.fetchFromGitHub {
-        #   owner = "sageveil";
-        #   repo = "text-mate";
-        #   rev = "v0.2.4";
-        #   sha256 = "sha256-KiI1YSrIYr8ueVwgCml5rrGM5zjfeehrZZUAwkTMHvY=";
-        # };
-        src = /. + "${config.home.homeDirectory}/repos/sageveil/dist/ports/text-mate";
+        src = pkgs.fetchFromGitHub {
+          owner = "sageveil";
+          repo = "text-mate";
+          rev = "0.2.5";
+          sha256 = "sha256-JRiJUXTtkYB5IrYvjuGuzBQY9+ZXH+eSAYyK1PdpyTQ=";
+        };
         file = "sageveil.tmTheme";
       };
     };

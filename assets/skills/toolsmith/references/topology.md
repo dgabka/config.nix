@@ -10,7 +10,7 @@
 
 The private work flake declares a GitHub branch for input `base`; `jq .nodes.base ~/dotfiles/wh.nix/flake.lock` shows the locked revision, not just the branch. A normal work build won't see local shared edits: they must land on the configured branch and the private lock must be refreshed with `nix flake update base` from the private checkout (approval required). To test locally use `--override-input base "path:$HOME/dotfiles/config.nix"` without writing the lock. On Darwin, `--flake .` selects by LocalHostName; prefer `--flake .#work` or `--flake .#personal` to avoid stale hostname aliases.
 
-Git-backed flake refs (`.` inside a Git checkout) ignore untracked files. Use a `path:` ref for each checkout with untracked inputs, or `git add -N` only if index changes are allowed. A `path:` ref copies the whole directory, including git-ignored files such as `.pi/` and `.git`, into the world-readable store; keep private artifacts outside the checkout. The temporary local Sageveil build requires `--impure` for evaluations/builds that read its theme ports (`~/repos/sageveil/dist/ports/*`, used by k9s, glab, ghostty, starship, fzf, tmux and bat); that directory must exist on the evaluating host. Pi's Sageveil package setting is a local runtime path too.
+Git-backed flake refs (`.` inside a Git checkout) ignore untracked files. Use a `path:` ref for each checkout with untracked inputs, or `git add -N` only if index changes are allowed. A `path:` ref copies the whole directory, including git-ignored files such as `.pi/` and `.git`, into the world-readable store; keep private artifacts outside the checkout.
 
 ## Pi
 

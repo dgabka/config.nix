@@ -1,17 +1,15 @@
 {
-  config,
   pkgs,
   lib,
   options,
   ...
 }: let
-  # theme = pkgs.fetchFromGitHub {
-  #   owner = "sageveil";
-  #   repo = "fzf";
-  #   rev = "v0.2.4";
-  #   sha256 = "sha256-8ZcytEd09LrRN7VU4qHFLhtWNFOnavyK+wTT4ZtWEvE=";
-  # };
-  theme = /. + "${config.home.homeDirectory}/repos/sageveil/dist/ports/fzf";
+  theme = pkgs.fetchFromGitHub {
+    owner = "sageveil";
+    repo = "fzf";
+    rev = "0.2.5";
+    sha256 = "sha256-lvaRgtC/A0KX+B5rqMiPO5nT7i+wifuZha5ez1UQWWo=";
+  };
   changeDirWidget = {
     command = "fd --type d --hidden";
     options = [
@@ -56,7 +54,6 @@ in {
       ];
       tmux.enableShellIntegration = true;
       colors = import "${theme}/sageveil.nix";
-      # colors = import "$HOME/repos/sageveil/dist/ports/fzf/sageveil.nix";
     }
     // widgets;
 }

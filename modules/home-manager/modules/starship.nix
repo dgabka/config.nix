@@ -1,16 +1,14 @@
 {
-  config,
   pkgs,
   lib,
   ...
 }: let
-  # theme = pkgs.fetchFromGitHub {
-  #   owner = "sageveil";
-  #   repo = "starship";
-  #   rev = "v0.2.5";
-  #   sha256 = "sha256-5SbnlG6yHHOMSeBqF7KmETl9iJQJogwH1aM28mFkYJI=";
-  # };
-  theme = /. + "${config.home.homeDirectory}/repos/sageveil/dist/ports/starship";
+  theme = pkgs.fetchFromGitHub {
+    owner = "sageveil";
+    repo = "starship";
+    rev = "0.2.6";
+    sha256 = "sha256-hu1vWrpqWvwn+cCiioyXlApOqJmvyLDL/ma2iVfnDtE=";
+  };
 in {
   programs.starship = {
     enable = lib.mkDefault true;

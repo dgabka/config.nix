@@ -5,13 +5,12 @@
   ...
 }: let
   isLinux = pkgs.stdenv.hostPlatform.isLinux;
-  # ghosttyTheme = pkgs.fetchFromGitHub {
-  #   owner = "sageveil";
-  #   repo = "ghostty";
-  #   rev = "v0.2.4";
-  #   sha256 = "sha256-nC0gJc1T8cE0tnAj7B++t1AweG9tH45MYpUgvikjdSM=";
-  # };
-  ghosttyTheme = /. + "${config.home.homeDirectory}/repos/sageveil/dist/ports/ghostty";
+  ghosttyTheme = pkgs.fetchFromGitHub {
+    owner = "sageveil";
+    repo = "ghostty";
+    rev = "0.2.5";
+    sha256 = "sha256-llIdoYK1CvvgSrVhzQ2MMQ8NbjVxuiaJSbfTFshbTC4=";
+  };
 in {
   options.configNix.ghostty.enable = lib.mkOption {
     type = lib.types.bool;
