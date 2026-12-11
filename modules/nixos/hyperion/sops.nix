@@ -11,4 +11,10 @@ in {
   sops.secrets.restic_password = resticSecret;
   sops.secrets.restic_s3_env = resticSecret;
   sops.secrets.kuma_push_token = {};
+  sops.secrets.rex_iphone_authorized_key = {
+    path = "/run/secrets/ssh-authorized-keys/dgabka";
+    mode = "0444";
+  };
+
+  services.openssh.authorizedKeysFiles = ["/run/secrets/ssh-authorized-keys/%u"];
 }
