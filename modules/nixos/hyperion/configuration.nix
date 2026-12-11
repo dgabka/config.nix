@@ -145,7 +145,16 @@
     mediainfo
   ];
 
-  services.openssh.enable = true;
+  services.openssh = {
+    enable = true;
+    settings.Macs = [
+      "hmac-sha2-512-etm@openssh.com"
+      "hmac-sha2-256-etm@openssh.com"
+      "umac-128-etm@openssh.com"
+      # Rex on iOS needs this non-EtM algorithm.
+      "hmac-sha2-256"
+    ];
+  };
   networking.firewall.enable = false;
 
   # Keep at the release used for the initial install.
