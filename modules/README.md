@@ -33,7 +33,7 @@ Each specialist is an agent that loads a shared skill and adds rules the skill a
 | Command | Agent | Skill | Use for |
 | --- | --- | --- | --- |
 | `pi-frontend` | `frontend-engineer` | `frontend` | UI changes verified in a real browser, from Figma when given a link |
-| `pi-review` | `clean-reviewer` | `clean-cr` | Findings-only review of a diff, module, or MR URL |
+| `pi-review` | `clean-reviewer` | `code-review` | Findings-only review of a diff, module, or MR URL |
 | `pi-appsec` | `appsec-engineer` | `appsec` | Security findings and vulnerability remediation |
 | `pi-toolsmith` | `toolsmith` | `toolsmith` | Nix, Pi, shell, and CLI configuration |
 

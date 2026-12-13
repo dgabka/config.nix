@@ -23,7 +23,7 @@ glab api --hostname "$host" "projects/$files_project_enc/repository/files/$file_
 For broader tracing, use an authenticated project clone URL (`clone_url`, no embedded credentials) and a throwaway clone. Never fetch into or check out in an existing clone. Read the pinned commit without a checkout: the reviewer's guard blocks `git checkout` and `git switch`.
 
 ```sh
-scratch=$(mktemp -d /tmp/clean-cr.XXXXXX) &&
+scratch=$(mktemp -d /tmp/code-review.XXXXXX) &&
   git clone --no-checkout "$clone_url" "$scratch"
 git -C "$scratch" show "$head_sha:$path"
 git -C "$scratch" grep -n "$pattern" "$head_sha" -- "$dir"
