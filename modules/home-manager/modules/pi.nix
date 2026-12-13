@@ -163,8 +163,8 @@ in {
       text = builtins.toJSON {
         theme = "sageveil";
         defaultProvider = "openai-codex";
-        defaultModel = "gpt-6.1-sol";
-        defaultThinkingLevel = "low";
+        defaultModel = "gpt-6.1-terra";
+        defaultThinkingLevel = "medium";
         packages =
           [
             "npm:@sageveil/pi"
@@ -174,7 +174,6 @@ in {
               skills = ["skills/ponytail/SKILL.md"];
             }
             "npm:@narumitw/pi-usage"
-            "git:github.com/dgabka/pi-interactive-subagents"
             "npm:pi-web-access"
           ]
           ++ config.configNix.pi.extraPackages;
