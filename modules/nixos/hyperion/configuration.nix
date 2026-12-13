@@ -128,6 +128,12 @@
   # Add Sway as a tiling session alongside GNOME.
   programs.sway = {
     enable = true;
+    # shortcut: tolerate libinput's new enum until Sway handles circular scrolling.
+    package = pkgs.sway.override {
+      sway-unwrapped = pkgs.sway-unwrapped.overrideAttrs (old: {
+        mesonFlags = (old.mesonFlags or []) ++ ["-Dwerror=false"];
+      });
+    };
     wrapperFeatures.gtk = true;
   };
 
