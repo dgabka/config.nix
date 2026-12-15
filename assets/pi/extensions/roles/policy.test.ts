@@ -142,11 +142,11 @@ test("role selection is inert for unknown/missing roles and a spawn's agent name
   assert.deepEqual(await extension("frontend-engineer", "clean-reviewer").handlers.get("tool_call")!(bash, {}), { block: true, reason: "The reviewer cannot change Git state." });
 });
 
-test("Storybook MCP requires the frontend role and an explicit URL", () => {
+test("Storybook MCP defaults to localhost for the frontend role only", () => {
   const url = "http://localhost:7123/mcp";
-  assert.equal(extension("frontend-engineer").servers.size, 0);
+  assert.equal(extension("frontend-engineer").servers.get("storybook")?.url, "http://localhost:6006/mcp");
   assert.equal(extension("frontend-engineer", undefined, "").servers.size, 0);
-  assert.equal(extension(undefined, undefined, url).servers.size, 0);
+  assert.equal(extension().servers.size, 0);
   assert.equal(extension("frontend-engineer", "clean-reviewer", url).servers.size, 0);
   const server = extension("frontend-engineer", undefined, url).servers.get("storybook");
   assert.equal(server?.url, url);

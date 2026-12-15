@@ -26,7 +26,7 @@ export default function (pi: ExtensionAPI) {
 
   if (role !== "frontend-engineer") return;
 
-  const storybookUrl = process.env.PI_STORYBOOK_MCP_URL?.trim();
+  const storybookUrl = (process.env.PI_STORYBOOK_MCP_URL ?? "http://localhost:6006/mcp").trim();
   if (storybookUrl) {
     pi.registerMcpServer("storybook", {
       url: storybookUrl,
