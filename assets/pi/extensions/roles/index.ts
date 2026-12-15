@@ -25,6 +25,16 @@ export default function (pi: ExtensionAPI) {
   });
 
   if (role !== "frontend-engineer") return;
+
+  const storybookUrl = process.env.PI_STORYBOOK_MCP_URL?.trim();
+  if (storybookUrl) {
+    pi.registerMcpServer("storybook", {
+      url: storybookUrl,
+      exposure: "codemode",
+      description: "Look up components, preview stories, and run story tests in the project's Storybook.",
+    });
+  }
+
   let edited = false;
   let verified = false;
   let nudged = false;

@@ -25,6 +25,17 @@
     cp -R ${impeccableSrc}/.pi/skills/impeccable/. "$out/"
     cp ${impeccableSrc}/{LICENSE,NOTICE.md} "$out/"
   '';
+  storybookSkillsSrc = pkgs.fetchFromGitHub {
+    owner = "storybookjs";
+    repo = "skills";
+    rev = "2984d7950bfdb09e25b3a1389092d76b696d2511";
+    hash = "sha256-+y21Sm3L3hEEUa2bYdUiYMc0gxzI+Ldv1knBApIYj+A=";
+  };
+  # Take the workflow skills, not the plugin wrappers or app install/upgrade skills.
+  storybookSkills = pkgs.runCommand "pi-storybook-skills" {} ''
+    mkdir -p "$out"
+    cp -R ${storybookSkillsSrc}/skills/{component-docs,test-stories,ui-review,write-stories} "$out/"
+  '';
 in {
   options.configNix.pi.enable = lib.mkOption {
     type = lib.types.bool;
@@ -56,7 +67,7 @@ in {
       [
         (pkgs.writeShellScriptBin "pi-frontend" ''
           export PI_ROLE=frontend-engineer IMPECCABLE_NO_TELEMETRY=1 IMPECCABLE_OFFLINE=1
-          exec pi --append-system-prompt ${frontendAgent} --skill ${impeccable} "$@"
+          exec pi --append-system-prompt ${frontendAgent} --skill ${impeccable} --skill ${storybookSkills} "$@"
         '')
         (pkgs.writeShellScriptBin "pi-review" ''
           export PI_ROLE=clean-reviewer

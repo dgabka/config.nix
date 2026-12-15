@@ -111,37 +111,50 @@ test("Playwright verification identifies runner commands, not prose or listing",
 });
 
 type Handler = (event: unknown, ctx?: unknown) => unknown;
-function extension(role?: string, fallback?: string) {
-  const keys = ["PI_ROLE", "PI_SUBAGENT_AGENT"] as const;
+function extension(role?: string, fallback?: string, storybookUrl?: string) {
+  const keys = ["PI_ROLE", "PI_SUBAGENT_AGENT", "PI_STORYBOOK_MCP_URL"] as const;
   const saved = keys.map((key) => process.env[key]);
   const handlers = new Map<string, Handler>();
+  const servers = new Map<string, { url: string; exposure: string }>();
   const on = (name: string, fn: Handler) => handlers.set(name, fn);
+  const registerMcpServer = (name: string, config: { url: string; exposure: string }) => servers.set(name, config);
   try {
     keys.forEach((key, i) => {
-      const value = [role, fallback][i];
+      const value = [role, fallback, storybookUrl][i];
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;
     });
-    rolesExtension({ on } as never);
+    rolesExtension({ on, registerMcpServer } as never);
   } finally {
     keys.forEach((key, i) => {
       if (saved[i] === undefined) delete process.env[key];
       else process.env[key] = saved[i];
     });
   }
-  return handlers;
+  return { handlers, servers };
 }
 
 test("role selection is inert for unknown/missing roles and a spawn's agent name takes precedence", async () => {
-  assert.equal(extension().size, 0);
-  assert.equal(extension("toolsmith", "unknown").size, 0);
+  assert.equal(extension().handlers.size, 0);
+  assert.equal(extension("toolsmith", "unknown").handlers.size, 0);
   const bash = { toolName: "bash", input: { command: "git push" } };
-  assert.equal(await extension(undefined, "frontend-engineer").get("tool_call")!(bash, {}), undefined);
-  assert.deepEqual(await extension("frontend-engineer", "clean-reviewer").get("tool_call")!(bash, {}), { block: true, reason: "The reviewer cannot change Git state." });
+  assert.equal(await extension(undefined, "frontend-engineer").handlers.get("tool_call")!(bash, {}), undefined);
+  assert.deepEqual(await extension("frontend-engineer", "clean-reviewer").handlers.get("tool_call")!(bash, {}), { block: true, reason: "The reviewer cannot change Git state." });
+});
+
+test("Storybook MCP requires the frontend role and an explicit URL", () => {
+  const url = "http://localhost:7123/mcp";
+  assert.equal(extension("frontend-engineer").servers.size, 0);
+  assert.equal(extension("frontend-engineer", undefined, "").servers.size, 0);
+  assert.equal(extension(undefined, undefined, url).servers.size, 0);
+  assert.equal(extension("frontend-engineer", "clean-reviewer", url).servers.size, 0);
+  const server = extension("frontend-engineer", undefined, url).servers.get("storybook");
+  assert.equal(server?.url, url);
+  assert.equal(server?.exposure, "codemode");
 });
 
 test("confirmation passes the full command, and headless/autonomous sessions never prompt", async () => {
-  const handler = extension("toolsmith").get("tool_call")!;
+  const handler = extension("toolsmith").handlers.get("tool_call")!;
   const command = "sudo -n true && echo done";
   const event = { toolName: "bash", input: { command } };
   const saved = process.env.PI_SUBAGENT_AUTO_EXIT;
@@ -165,7 +178,7 @@ test("confirmation passes the full command, and headless/autonomous sessions nev
 });
 
 test("frontend nudges once per prompt only after a successful unverified UI edit", () => {
-  const handlers = extension("frontend-engineer");
+  const { handlers } = extension("frontend-engineer");
   const prompt = () => handlers.get("message_start")!({ message: { role: "user" } });
   const settle = () => handlers.get("agent_before_settle")!({ entries: [{ type: "custom", customType: "previous" }] });
   const result = (toolName: string, input: object, isError = false, parentToolCallId?: string) =>
