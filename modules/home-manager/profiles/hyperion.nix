@@ -27,6 +27,13 @@
   # ~/.ssh/config isn't managed by Home Manager here.
   programs.rex.sshGuard = false;
 
+  programs.zsh.initContent = lib.mkAfter ''
+    # Rex has no SSH markers, so Pi needs an explicit client-clipboard route.
+    if [ -n "''${REX_BLOCK:-}" ]; then
+      export PI_CLIPBOARD_OSC52=1
+    fi
+  '';
+
   dconf.settings."org/gnome/desktop/peripherals/keyboard" = {
     delay = lib.hm.gvariant.mkUint32 180;
     repeat-interval = lib.hm.gvariant.mkUint32 20;
