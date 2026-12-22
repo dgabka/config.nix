@@ -73,7 +73,7 @@
     darwinConfigurations = import ./outputs/darwin.nix inputs;
     nixosConfigurations = import ./outputs/nixos.nix inputs;
     devShellOutputs = import ./outputs/devshells.nix inputs;
-    formatterOutputs = flake-utils.lib.eachDefaultSystem (system: let
+    formatterOutputs = flake-utils.lib.eachSystem ["aarch64-darwin" "x86_64-darwin" "aarch64-linux" "x86_64-linux"] (system: let
       pkgs =
         (
           if system == "x86_64-darwin"
