@@ -112,6 +112,7 @@ in {
         };
       };
       ".pi/agent/prompts/grill-me.md".source = piAssets + "/prompts/grill-me.md";
+      ".pi/agent/prompts/continue-work.md".source = piAssets + "/prompts/continue-work.md";
       ".pi/agent/skills/grilling/SKILL.md".source = pkgs.fetchurl {
         url = "https://raw.githubusercontent.com/mattpocock/skills/1fffdf0c54d934d4cde43044cdf7477ec5284dfd/skills/productivity/grilling/SKILL.md";
         hash = "sha256-8FlvawG/FYV6LyN/EkPLcOOGY9a/RPE5Vcg/sCY8pbs=";
